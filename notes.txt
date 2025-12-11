@@ -1,0 +1,46 @@
+## Overview :
+
+
+## Interface :
+c-lang interface = main.c legacy.c and vdbeapi.c
+table.c => sqlite3_get_table(),
+printf.c =>  sqlite3_mprintf()
+complete.c => sqlite3_complete()
+TCL INTerface -> tclsqlite.c
+
+## tokenizer :
+tokenize.c
+in YACC and BISON, ppl may be accustomed to doing things oppositely, i.e., parser calls the tokenizer.
+BUT HERE, the tokenizer calls the parser.
+
+## Parser :
+assigns meaning to tokens based ont heir context.
+Parser for sqlite -> Lemon parser generator (does same as YACC/BISON, but uses diff input syntax, which is less error-prone).
+grammar file =>  that drives Lemon and defines SQL Language that SQLIte understands is found in =>  parse.y
+
+
+## Code generator :
+after parser assembles tokens into parse tree, code generator analyze tokens and generate bytecode, that performs the work of the SQL statement.
+
+`prepared_statement` object -> container of the bytecode.
+expr.c handles code generation for expresssions.
+where*.c file handles code generation for WHERE clauss on SELECT,UPDATE,DELETE.
+files `attach.c`, delete.c, insert.c,trigger.c,update.c,vacuum.c handle code generation for SQL statements with same names(filename). => Each of these files call where*.c and expr.c as necessary.
+all other statements coded out of build.c
+auth.c file implements sqlite3_set_authorizer().
+
+The code generator, and esp. the logic in where*.c and in select.c is also called the query planner.
+For any SQL STATEMENT, there may be hundreds to millions of diff algorithms to compute the answer.
+The query planner is such an AI that strives to select the best algorithm from these milllions of choices.
+
+
+## Bytecode Engine 
+the bytecode program created by code generator is run by a virtual machine.
+Virtual machine itself is entirely contained in a single source file `vdbe.c`.
+the `vdbe.h` header fiels defines an interface between virtual machine, and the rest of the SQLite library.
+`vdbelnt`.h defines structure and interfaces that are private to the virutal mahcine itself.
+Various other vdbe*.c files help the virutal machine.
+vdbeaux.c file contains utilities used by the virtual machine and inteface modules used by rest of the library to construct VM programs. 
+vdbeapi.c file contains external interfaces to the virutal machine such as sqlite3_bind_int() and sqlite3_step().
+Individual values(strings, integer, floating point numbers, and BLOBs) are stored in an internal object named "Mem" whih is implemented by vbemem.c.
+
